@@ -73,6 +73,8 @@ class Fnode:
     def __post_init__(self):
         func, first_arg_position_only = self.func, self.first_arg_position_only
         name = self.name or func_name(func)
+        while isinstance(func, Fnode):  # a node of a node is a node of its function
+            func = func.func
         # wraps copies the attributes of func, which may have some of these names too,
         # so the node's own are set after it
         wraps(func)(self)
@@ -195,8 +197,9 @@ def uniquize_funcs_names(named_funcs_obtained_from_funcs, suffic_counter_start=2
     unique_named_funcs_obtained_from_funcs = []
     for func_name_pair in named_funcs_obtained_from_funcs:
         name, func = func_name_pair
-        if name in all_func_names:
-            name = name + f"_{prefix_counter}"
+        base_name = name
+        while name in all_func_names:
+            name = f"{base_name}_{prefix_counter}"
             prefix_counter += 1
         all_func_names.append(name)
         unique_named_funcs_obtained_from_funcs.append((name, func))

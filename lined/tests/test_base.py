@@ -114,4 +114,33 @@ def test_slicing_leaves_the_functions_as_they_were():
 
 def test_a_slice_that_starts_with_a_method_takes_its_argument_by_name():
     line = Line(add_one, first.add_one)
-    assert line[1](x=3) == 4
+    assert str(signature(line[1])) == "(x)"
+
+
+def test_a_node_of_a_node_is_a_node_of_its_function():
+    assert Fnode(Fnode(add_one)) == Fnode(add_one)
+    assert Fnode(Fnode(add_one, name="plus")).name == "plus"
+    line = Line(add_one, first.add_one, str)
+    assert line[0:].funcs == line.funcs
+    assert [f.func for f in line[0:][0:].funcs] == [f.func for f in line.funcs]
+
+
+@pytest.mark.parametrize("line_type", [Line, LineParametrized])
+def test_a_slice_of_a_slice_takes_its_first_argument_by_name(line_type):
+    def scaled(x, factor=2):
+        return x * factor
+
+    line = line_type(add_one, scaled)[0:][1:]
+    assert line(x=3) == 6
+
+
+@pytest.mark.parametrize("line_type", [Line, LineParametrized])
+def test_no_step_is_lost_when_the_steps_of_a_line_are_reused(line_type):
+    two = line_type(add_one, add_one)
+    assert line_type(*two.funcs, add_one)(0) == 3
+    assert line_type(*two.funcs, *two.funcs)(0) == 4
+
+
+def test_no_step_is_lost_when_a_name_looks_like_a_numbered_one():
+    steps = ("f_2", add_one), ("f", add_one), ("f", add_one)
+    assert Line(*steps)(0) == 3
