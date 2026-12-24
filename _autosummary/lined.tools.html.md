@@ -463,7 +463,7 @@ In a way, the opposite of map_star.
 10
 ```
 
-### lined.tools.false_no_matter_what(x, , output=False)
+### lined.tools.false_no_matter_what(x, `*`, output=False)
 
 Takes one argument, and returns it as is.
 The output is meant to be bound by currying (functools.partial)
@@ -852,7 +852,7 @@ That is, from a `x -> func(x)` function, you get a `(\*header, x) -> (
 ('all', 'items', 'but', 'the', 'last', 'are', 'just', 'passed', 'on', 'booboo')
 ```
 
-### lined.tools.true_no_matter_what(x, , output=True)
+### lined.tools.true_no_matter_what(x, `*`, output=True)
 
 Takes one argument, and returns it as is.
 The output is meant to be bound by currying (functools.partial)

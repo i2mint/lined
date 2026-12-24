@@ -2,7 +2,6 @@
 
 > Building simple pipelines simply.
 
-
 ## Pages in this subsection
 
 - [lined](lined.html.md): Making pipelines easily, and being able to visualize and diagnose them.
