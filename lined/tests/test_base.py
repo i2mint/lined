@@ -1,6 +1,8 @@
 """Tests for base.py"""
 
-from lined.base import _merge_funcs_and_named_funcs
+from inspect import signature
+
+from lined.base import Fnode, Line, LineParametrized, _merge_funcs_and_named_funcs
 import pytest
 
 
@@ -50,3 +52,66 @@ def test_merge_funcs_and_named_funcs(funcs_tuple):
     assert len(_merge_funcs_and_named_funcs(funcs_tuple, named_funcs={})[0]) == len(
         funcs_tuple
     ), "Merging resulted in losing at least one function"
+
+
+class Scale:
+    """A callable object that keeps a function, and a name, of its own."""
+
+    def __init__(self, func, factor):
+        self.func = func
+        self.factor = factor
+        self.name = "inner"
+        self.first_arg_position_only = "mine"
+
+    def __call__(self, x):
+        return self.func(x) * self.factor
+
+
+def add_one(x):
+    return x + 1
+
+
+def test_a_step_that_is_a_callable_object_is_the_one_called():
+    scale = Scale(add_one, 10)
+    assert Fnode(scale)(1) == 20
+    assert Line(scale, str)(1) == "20"
+    assert Line(add_one, scale)(1) == 30
+    assert LineParametrized(add_one, scale)(1) == 30
+
+
+def test_a_node_keeps_its_own_name_and_settings():
+    node = Fnode(Scale(add_one, 10), name="scale")
+    assert (node.name, node.__name__) == ("scale", "scale")
+    assert node.first_arg_position_only is False
+    assert Fnode(add_one, name="plus").__name__ == "plus"
+
+
+def test_step_names_survive_a_slice():
+    line = Line(("plus", add_one), ("scale", Scale(add_one, 10)), ("text", str))
+    assert list(line[1:].named_funcs) == ["scale", "text"]
+    assert list(line["plus":"text"].named_funcs) == ["plus", "scale"]
+    assert line[1:](1) == "20"
+    assert line[1:]["text"](5) == "5"
+
+
+def test_a_line_of_builtins_can_be_sliced():
+    line = Line(sum, str)
+    assert line[0]([1, 2]) == 3
+    assert line[:1]([1, 2]) == 3
+    assert line[1](3) == "3"
+
+
+def test_slicing_leaves_the_functions_as_they_were():
+    def scaled(x, factor=2):
+        return x * factor
+
+    before = dict(vars(scaled)), scaled.__defaults__, signature(scaled)
+    line = Line(add_one, scaled)
+    assert line[1](3) == 6
+    assert str(signature(line[1])) == "(x, factor=2)"
+    assert (dict(vars(scaled)), scaled.__defaults__, signature(scaled)) == before
+
+
+def test_a_slice_that_starts_with_a_method_takes_its_argument_by_name():
+    line = Line(add_one, first.add_one)
+    assert line[1](x=3) == 4

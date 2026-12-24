@@ -71,9 +71,14 @@ class Fnode:
     first_arg_position_only: bool = False
 
     def __post_init__(self):
-        self.name = self.name or func_name(self.func)
-        self.__name__ = self.name
-        wraps(self.func)(self)
+        func, first_arg_position_only = self.func, self.first_arg_position_only
+        name = self.name or func_name(func)
+        # wraps copies the attributes of func, which may have some of these names too,
+        # so the node's own are set after it
+        wraps(func)(self)
+        self.func = func
+        self.name = self.__name__ = name
+        self.first_arg_position_only = first_arg_position_only
         if self.first_arg_position_only:
             _mk_first_argument_position_only(self)
 
@@ -503,17 +508,7 @@ class Line:
             if len(funcs) > 0:
                 # Need to get rid of the forced position only first arg
                 # TODO: Get rid of this if/when we get rid of forced position only
-                first_fnode, *_ = funcs
-                underlying_funcs_sig = Sig(first_fnode.func)
-                if not hasattr(first_fnode.func, "__func__"):
-                    sig = Sig(underlying_funcs_sig)
-                    funcs[0] = fnode(sig(first_fnode.func), first_fnode.name)
-                else:  # first_fnode.func is a method, and we get
-                    # AttributeError: 'method' object has no attribute '__signature__'
-                    # when trying in change signature
-                    # To reproduce, remove not hasattr(first_fnode.func, '__func__')
-                    # condition
-                    pass
+                funcs[0] = fnode(funcs[0].func, funcs[0].name)
             sub_obj = type(self)(*funcs, pipeline_name=f"{name}")
             # if name is not None:
             #     sub_obj.name = name
