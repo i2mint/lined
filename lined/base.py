@@ -184,9 +184,9 @@ def _merge_funcs_and_named_funcs(funcs, named_funcs):
         uniquize_funcs_names(named_funcs_obtained_from_funcs)
     )
 
-    assert named_funcs_obtained_from_funcs.keys().isdisjoint(
-        named_funcs
-    ), f"Some names clashed: {', '.join(set(named_funcs_obtained_from_funcs).intersection(named_funcs))}"
+    assert named_funcs_obtained_from_funcs.keys().isdisjoint(named_funcs), (
+        f"Some names clashed: {', '.join(set(named_funcs_obtained_from_funcs).intersection(named_funcs))}"
+    )
     funcs = (
         tuple(named_funcs_obtained_from_funcs.values())
         + funcs_obtained_from_named_funcs
@@ -405,9 +405,9 @@ class Line:
         self.input_name = input_name
         self.output_name = output_name
 
-        assert all(
-            f == ff for f, ff in zip(self.funcs, self.named_funcs.values())
-        ), f"funcs and named_funcs are not aligned after merging"
+        assert all(f == ff for f, ff in zip(self.funcs, self.named_funcs.values())), (
+            f"funcs and named_funcs are not aligned after merging"
+        )
         if pipeline_name is not None:
             self.__name__ = pipeline_name
         self.name = pipeline_name or self.__class__.__name__
@@ -703,9 +703,9 @@ class Sentinel:
 
     @classmethod
     def filter_in(cls, condition, sentinel_val=None):
-        assert isinstance(
-            condition, Callable
-        ), f"condition need to be callable, but was {condition}"
+        assert isinstance(condition, Callable), (
+            f"condition need to be callable, but was {condition}"
+        )
 
         def filt(x):
             if condition(x):
@@ -717,9 +717,9 @@ class Sentinel:
 
     @classmethod
     def filter_out(cls, condition, sentinel_val=None):
-        assert isinstance(
-            condition, Callable
-        ), f"condition need to be callable, but was {condition}"
+        assert isinstance(condition, Callable), (
+            f"condition need to be callable, but was {condition}"
+        )
 
         def filt(x):
             if not condition(x):
@@ -997,8 +997,7 @@ class LineParametrized(Line):
             def bound_arg_line(argname: str) -> str:
                 argname_with_equals = argname + "="
                 return (
-                    f'{argname} [shape="{c.vnode_shape}" label="'
-                    f'{argname_with_equals}"]'
+                    f'{argname} [shape="{c.vnode_shape}" label="{argname_with_equals}"]'
                 )
 
         def lines_for_argname(func_id, sig, argname):

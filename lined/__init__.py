@@ -1,6 +1,7 @@
 """
 Making pipelines easily, and being able to visualize and diagnose them.
 """
+
 from lined.base import (
     Line,
     Pipeline,

@@ -1,6 +1,7 @@
 """
 All kinds of useful tools to use in pipelines.
 """
+
 from functools import partial, wraps
 from typing import Any
 from collections.abc import Mapping
@@ -396,9 +397,7 @@ def _validated_comparison_func(key: Callable):
             return key(x) <= key(y)
 
         return comp_func
-    assert n_required == 2, (
-        f"key should be a callable with 1 or 2 required " f"arguments"
-    )
+    assert n_required == 2, f"key should be a callable with 1 or 2 required arguments"
     return key
 
 
@@ -805,9 +804,7 @@ def valmap(d: Mapping, func: Callable, copy_dict: bool = True):
         return {k: func(v) for k, v in d.items()}
     else:
         for k in d:
-            d[k] = func(
-                d[k]
-            )  # pylint: disable (mapping needs to also be mutable here!)
+            d[k] = func(d[k])  # pylint: disable (mapping needs to also be mutable here!)
         return d
 
 
