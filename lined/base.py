@@ -83,7 +83,7 @@ class Fnode:
         wraps(given)(self)
         self.func = self.__wrapped__ = func
         if type(given) is Fnode and given.first_arg_position_only:
-            self.__dict__.pop("__signature__", None)  # it was only made for that flag
+            _undo_first_argument_position_only(self, given)
         self.name = name
         self.first_arg_position_only = first_arg_position_only
         if self.first_arg_position_only:
@@ -232,6 +232,34 @@ def _mk_first_argument_position_only(func):
         )
         return new_sig(func)
     return func
+
+
+def _undo_first_argument_position_only(node, flagged):
+    """Gives ``node`` the signature that ``flagged``, a node of the same function made with
+    ``first_arg_position_only=True``, had before that flag changed it: the function's own,
+    or the one that was set on the node.
+
+    >>> def f(x, factor=2): ...
+    >>> node = Fnode(f)
+    >>> Sig(Fnode(Fnode(node, first_arg_position_only=True)))
+    <Sig (x, factor=2)>
+    >>> node.__signature__ = Sig("(x)")
+    >>> str(Sig(Fnode(Fnode(node, first_arg_position_only=True))))[:3]
+    '(x)'
+    """
+    sig = Sig(flagged)
+    node.__dict__.pop("__signature__", None)
+    try:
+        made_by_the_flag = Sig(Fnode(flagged.func, first_arg_position_only=True))
+    except ValueError:  # the function has no signature that can be read
+        made_by_the_flag = None
+    first_argname = next(iter(sig), None)
+    if sig == made_by_the_flag or not first_argname:
+        return
+    node.__signature__ = Sig.from_objs(
+        sig.modified(**{first_argname: {"kind": Parameter.POSITIONAL_OR_KEYWORD}}),
+        return_annotation=sig.return_annotation,
+    )
 
 
 def _normalize_funcs_and_named_funcs(funcs, named_funcs):

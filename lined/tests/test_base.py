@@ -145,6 +145,7 @@ def test_no_step_is_lost_when_the_steps_of_a_line_are_reused(line_type):
 def test_no_step_is_lost_when_a_name_looks_like_a_numbered_one():
     steps = ("f_2", add_one), ("f", add_one), ("f", add_one)
     assert Line(*steps)(0) == 3
+    assert list(Line(*steps).named_funcs) == ["f_2", "f", "f_3"]
 
 
 def add(a, b=0):
@@ -165,6 +166,29 @@ def test_what_was_set_on_a_node_stays_when_it_becomes_a_step():
     for line in Line(node, str), Line(node, str)[0:]:
         assert list(signature(line).parameters) == ["a"]
         assert line.funcs[0].tag == "mine"
+
+
+@pytest.mark.parametrize("line_type", [Line, LineParametrized])
+@pytest.mark.parametrize(
+    "reuse",
+    [
+        lambda line: line[0:],
+        lambda line: line[0:][0:],
+        lambda line: type(line)(*line.funcs),
+    ],
+)
+def test_a_signature_set_on_a_later_step_stays_when_nodes_are_reused(line_type, reuse):
+    def scaled(x, factor=2):
+        return x * factor
+
+    node = Fnode(scaled)
+    node.__signature__ = Sig("(x)")
+    line = line_type(add_one, node)
+    again = reuse(line)
+    assert signature(again) == signature(line)
+    assert signature(again.funcs[1]) == signature(line.funcs[1])
+    assert str(signature(line[1])).startswith("(x)")
+    assert again(1) == 4
 
 
 def test_a_node_with_a_call_of_its_own_is_the_one_called():
