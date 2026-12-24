@@ -71,11 +71,30 @@ class Fnode:
     first_arg_position_only: bool = False
 
     def __post_init__(self):
-        self.name = self.name or func_name(self.func)
-        self.__name__ = self.name
-        wraps(self.func)(self)
+        given, first_arg_position_only = self.func, self.first_arg_position_only
+        name = self.name or _func_to_name_func_pair(given)[0]
+        func = given
+        while type(func) is Fnode:  # a node of a node is a node of its function
+            func = func.func
+        # wraps copies the attributes of what was given, some of which may have the names
+        # of the node's own, so those are set after it. Not __name__, though: it stays the
+        # function's when it has one, since Sig finds the signature of a builtin by it.
+        self.__name__ = name
+        wraps(given)(self)
+        self.func = self.__wrapped__ = func
+        if type(given) is Fnode and given.first_arg_position_only:
+            before, made = self.__dict__.pop("_flag_signatures", (None, None))
+            if made is None or self.__dict__.get("__signature__") is made:
+                # not set by the user since: back to what it was before that flag
+                self.__dict__.pop("__signature__", None)
+                if before is not None:
+                    self.__signature__ = before
+        self.name = name
+        self.first_arg_position_only = first_arg_position_only
         if self.first_arg_position_only:
+            before = self.__dict__.get("__signature__")
             _mk_first_argument_position_only(self)
+            self._flag_signatures = before, self.__dict__.get("__signature__")
 
     def __call__(self, *args, **kwargs):
         return self.func(*args, **kwargs)
@@ -87,13 +106,16 @@ class Fnode:
         return f"{self.name}{Sig(self)}"
 
     def __getstate__(self):
-        return dict(
+        state = dict(
             func=self.func,
             name=self.name,
             first_arg_position_only=self.first_arg_position_only,
             __name__=self.__name__,
             __signature__=signature(self),
         )
+        if "_flag_signatures" in self.__dict__:
+            state["_flag_signatures"] = self._flag_signatures
+        return state
 
     def __setstate__(self, state):
         self.__dict__ = state
@@ -141,6 +163,8 @@ def _func_to_name_func_pair(func):
         assert isinstance(name, str)
         assert callable(func)
         return name, func  # an finally returning it
+    elif isinstance(func, Fnode):
+        return func.name, func
     else:
         return func_name(func), func
 
@@ -190,8 +214,9 @@ def uniquize_funcs_names(named_funcs_obtained_from_funcs, suffic_counter_start=2
     unique_named_funcs_obtained_from_funcs = []
     for func_name_pair in named_funcs_obtained_from_funcs:
         name, func = func_name_pair
-        if name in all_func_names:
-            name = name + f"_{prefix_counter}"
+        base_name = name
+        while name in all_func_names:
+            name = f"{base_name}_{prefix_counter}"
             prefix_counter += 1
         all_func_names.append(name)
         unique_named_funcs_obtained_from_funcs.append((name, func))
@@ -500,20 +525,6 @@ class Line:
             if name is None:
                 name = self.name or type(self).__name__
                 name = f"{name}[{item_str}]"
-            if len(funcs) > 0:
-                # Need to get rid of the forced position only first arg
-                # TODO: Get rid of this if/when we get rid of forced position only
-                first_fnode, *_ = funcs
-                underlying_funcs_sig = Sig(first_fnode.func)
-                if not hasattr(first_fnode.func, "__func__"):
-                    sig = Sig(underlying_funcs_sig)
-                    funcs[0] = fnode(sig(first_fnode.func), first_fnode.name)
-                else:  # first_fnode.func is a method, and we get
-                    # AttributeError: 'method' object has no attribute '__signature__'
-                    # when trying in change signature
-                    # To reproduce, remove not hasattr(first_fnode.func, '__func__')
-                    # condition
-                    pass
             sub_obj = type(self)(*funcs, pipeline_name=f"{name}")
             # if name is not None:
             #     sub_obj.name = name
