@@ -71,15 +71,20 @@ class Fnode:
     first_arg_position_only: bool = False
 
     def __post_init__(self):
-        func, first_arg_position_only = self.func, self.first_arg_position_only
-        name = self.name or func_name(func)
-        while isinstance(func, Fnode):  # a node of a node is a node of its function
+        given, first_arg_position_only = self.func, self.first_arg_position_only
+        name = self.name or _func_to_name_func_pair(given)[0]
+        func = given
+        while type(func) is Fnode:  # a node of a node is a node of its function
             func = func.func
-        # wraps copies the attributes of func, which may have some of these names too,
-        # so the node's own are set after it
-        wraps(func)(self)
-        self.func = func
-        self.name = self.__name__ = name
+        # wraps copies the attributes of what was given, some of which may have the names
+        # of the node's own, so those are set after it. Not __name__, though: it stays the
+        # function's when it has one, since Sig finds the signature of a builtin by it.
+        self.__name__ = name
+        wraps(given)(self)
+        self.func = self.__wrapped__ = func
+        if type(given) is Fnode and given.first_arg_position_only:
+            self.__dict__.pop("__signature__", None)  # it was only made for that flag
+        self.name = name
         self.first_arg_position_only = first_arg_position_only
         if self.first_arg_position_only:
             _mk_first_argument_position_only(self)
@@ -148,6 +153,8 @@ def _func_to_name_func_pair(func):
         assert isinstance(name, str)
         assert callable(func)
         return name, func  # an finally returning it
+    elif isinstance(func, Fnode):
+        return func.name, func
     else:
         return func_name(func), func
 
@@ -508,10 +515,6 @@ class Line:
             if name is None:
                 name = self.name or type(self).__name__
                 name = f"{name}[{item_str}]"
-            if len(funcs) > 0:
-                # Need to get rid of the forced position only first arg
-                # TODO: Get rid of this if/when we get rid of forced position only
-                funcs[0] = fnode(funcs[0].func, funcs[0].name)
             sub_obj = type(self)(*funcs, pipeline_name=f"{name}")
             # if name is not None:
             #     sub_obj.name = name

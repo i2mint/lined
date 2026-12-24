@@ -2,6 +2,7 @@
 
 from inspect import signature
 
+from i2 import Sig
 from lined.base import Fnode, Line, LineParametrized, _merge_funcs_and_named_funcs
 import pytest
 
@@ -81,9 +82,9 @@ def test_a_step_that_is_a_callable_object_is_the_one_called():
 
 def test_a_node_keeps_its_own_name_and_settings():
     node = Fnode(Scale(add_one, 10), name="scale")
-    assert (node.name, node.__name__) == ("scale", "scale")
+    assert (node.name, node.__name__) == ("scale", "scale")  # Scale has no __name__
     assert node.first_arg_position_only is False
-    assert Fnode(add_one, name="plus").__name__ == "plus"
+    assert Fnode(add_one, name="plus").name == "plus"
 
 
 def test_step_names_survive_a_slice():
@@ -119,7 +120,7 @@ def test_a_slice_that_starts_with_a_method_takes_its_argument_by_name():
 
 def test_a_node_of_a_node_is_a_node_of_its_function():
     assert Fnode(Fnode(add_one)) == Fnode(add_one)
-    assert Fnode(Fnode(add_one, name="plus")).name == "plus"
+    assert Fnode(Fnode(Fnode(add_one, name="plus"))) == Fnode(add_one, name="plus")
     line = Line(add_one, first.add_one, str)
     assert line[0:].funcs == line.funcs
     assert [f.func for f in line[0:][0:].funcs] == [f.func for f in line.funcs]
@@ -144,3 +145,32 @@ def test_no_step_is_lost_when_the_steps_of_a_line_are_reused(line_type):
 def test_no_step_is_lost_when_a_name_looks_like_a_numbered_one():
     steps = ("f_2", add_one), ("f", add_one), ("f", add_one)
     assert Line(*steps)(0) == 3
+
+
+def add(a, b=0):
+    return a + b
+
+
+@pytest.mark.parametrize("steps", [(add, str, str), (add, int, str), (add, ("n", str))])
+def test_a_builtin_keeps_its_signature_under_another_name(steps):
+    line = LineParametrized(*steps)
+    assert line(1, b=2) in (3, "3")
+    assert LineParametrized(*line.funcs)(1, b=2) in (3, "3")
+
+
+def test_what_was_set_on_a_node_stays_when_it_becomes_a_step():
+    node = Fnode(add)
+    node.__signature__ = Sig("(a)")
+    node.tag = "mine"
+    for line in Line(node, str), Line(node, str)[0:]:
+        assert list(signature(line).parameters) == ["a"]
+        assert line.funcs[0].tag == "mine"
+
+
+def test_a_node_with_a_call_of_its_own_is_the_one_called():
+    class Doubled(Fnode):
+        def __call__(self, *args, **kwargs):
+            return 2 * super().__call__(*args, **kwargs)
+
+    assert Line(Doubled(add_one), str)(1) == "4"
+    assert Line(add_one, Doubled(add_one))[1:](1) == 4
