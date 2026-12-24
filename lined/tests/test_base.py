@@ -1,5 +1,7 @@
 """Tests for base.py"""
 
+import copy
+import pickle
 from inspect import signature
 
 from i2 import Sig
@@ -70,6 +72,10 @@ class Scale:
 
 def add_one(x):
     return x + 1
+
+
+def _pickled(x):
+    return pickle.loads(pickle.dumps(x))
 
 
 def test_a_step_that_is_a_callable_object_is_the_one_called():
@@ -189,6 +195,45 @@ def test_a_signature_set_on_a_later_step_stays_when_nodes_are_reused(line_type, 
     assert signature(again.funcs[1]) == signature(line.funcs[1])
     assert str(signature(line[1])).startswith("(x)")
     assert again(1) == 4
+
+
+class Unequal:
+    """A default that cannot be compared, as a numpy array of several values."""
+
+    def __eq__(self, other):
+        raise ValueError("The truth value is ambiguous")
+
+
+def _with_a_default_that_does_not_compare(x, w=Unequal()):
+    return x
+
+
+def _with_two_position_only(x, y=float("nan"), /, z=1):
+    return x
+
+
+@pytest.mark.parametrize("line_type", [Line, LineParametrized])
+@pytest.mark.parametrize("again", [lambda x: x, copy.deepcopy, _pickled])
+@pytest.mark.parametrize(
+    "func", [_with_a_default_that_does_not_compare, _with_two_position_only]
+)
+def test_a_later_step_can_be_sliced_whatever_its_signature(line_type, again, func):
+    line = again(line_type(add_one, func))
+    assert line[1](3) == line[1:](3) == 3
+    assert line[0:](3) == line_type(*line.funcs)(3) == 4
+    kinds = [p.kind for p in signature(line[1]).parameters.values()]
+    assert kinds == [p.kind for p in signature(func).parameters.values()]
+
+
+@pytest.mark.parametrize("again", [lambda x: x, copy.deepcopy, _pickled])
+@pytest.mark.parametrize("sig", ["(a, b, /)", "(a, /)", "(*args)", "(k=1)", "()"])
+def test_a_signature_set_on_a_node_comes_back_as_it_was_set(again, sig):
+    node = Fnode(add)
+    node.__signature__ = Sig(sig)
+    flagged = again(Fnode(node, first_arg_position_only=True))
+    assert str(signature(Fnode(flagged))) == str(signature(node))
+    flagged.__signature__ = Sig("(later)")
+    assert list(signature(Fnode(flagged)).parameters) == ["later"]
 
 
 def test_a_node_with_a_call_of_its_own_is_the_one_called():
