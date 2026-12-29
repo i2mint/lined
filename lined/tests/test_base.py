@@ -2,10 +2,17 @@
 
 import copy
 import pickle
+from functools import partial
 from inspect import signature
 
 from i2 import Sig
-from lined.base import Fnode, Line, LineParametrized, _merge_funcs_and_named_funcs
+from lined.base import (
+    Fnode,
+    Line,
+    LineParametrized,
+    _merge_funcs_and_named_funcs,
+    log_calls,
+)
 import pytest
 
 
@@ -243,3 +250,37 @@ def test_a_node_with_a_call_of_its_own_is_the_one_called():
 
     assert Line(Doubled(add_one), str)(1) == "4"
     assert Line(add_one, Doubled(add_one))[1:](1) == 4
+
+
+class AddTo:
+    """A callable object, without a __name__."""
+
+    def __init__(self, amount):
+        self.amount = amount
+
+    def __call__(self, x):
+        return x + self.amount
+
+
+@pytest.mark.parametrize("line_type", [Line, LineParametrized])
+@pytest.mark.parametrize("step", [AddTo(1), partial(add, 1)])
+def test_a_step_without_a_name_is_logged_under_the_name_of_the_step(line_type, step):
+    logs = []
+    line = line_type(step, str, ("last", partial(int, base=16)))
+    logged = log_calls(line, logs.append)
+    assert logged(10) == 17
+    first, *_ = line.named_funcs
+    assert logs == [f"{first}(10, )", "str(11, )", "last('11', )"]
+
+
+def test_a_line_that_is_logged_twice_keeps_the_names_of_its_steps():
+    logs = []
+    once = log_calls(Line(("add_to", AddTo(1))), logs.append)
+    assert log_calls(once, logs.append)(1) == 2
+    assert logs == ["add_to(1, )"] * 2
+
+
+def test_what_to_log_is_given_the_function_of_the_step_itself():
+    step, funcs = AddTo(1), []
+    log_calls(Line(step), funcs.append, lambda func, args, kwargs: func)(1)
+    assert funcs == [step]
