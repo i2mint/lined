@@ -639,6 +639,22 @@ Pipeline = Line  # for back-compatibility
 from i2.deco import mk_call_logger, _call_signature
 
 
+def _with_name(func: Callable, name: str) -> Callable:
+    """A function that calls ``func`` and has ``name`` for its ``__name__``.
+
+    >>> from functools import partial
+    >>> _with_name(partial(int, base=2), "from_binary").__name__
+    'from_binary'
+    """
+
+    @wraps(func)
+    def named_func(*args, **kwargs):
+        return func(*args, **kwargs)
+
+    named_func.__name__ = name
+    return named_func
+
+
 def log_calls(line: Line, logger: Callable = print, what_to_log=_call_signature):
     """Log the calls of every step of a pipeline.
 
@@ -660,6 +676,13 @@ def log_calls(line: Line, logger: Callable = print, what_to_log=_call_signature)
     >>> t
     '3.0'
 
+    A step whose function has no ``__name__`` is logged under the name of the step.
+
+    >>> from functools import partial
+    >>> t = log_calls(Line(str, ("from_binary", partial(int, base=2))))(101)
+    str(101, )
+    from_binary('101', )
+
     We're using the ``(logger=print, what_to_log=_call_signature)`` default here,
     but other pair can be useful in some situations.
 
@@ -679,9 +702,16 @@ def log_calls(line: Line, logger: Callable = print, what_to_log=_call_signature)
     call_logger = mk_call_logger(logger, what_to_log)
 
     # TODO: applying call_logger to _fnode didn't work. Would be good to make it work.
-    named_funcs = [
-        (name, call_logger(_fnode.func)) for name, _fnode in line.named_funcs.items()
-    ]
+    named_funcs = []
+    for name, _fnode in line.named_funcs.items():
+        func = _fnode.func
+        has_name = hasattr(func, "__name__")
+        if not has_name and what_to_log is _call_signature:
+            func = _with_name(func, name)  # _call_signature reads the __name__
+        logged_func = call_logger(func)
+        if not has_name:
+            logged_func.__name__ = name
+        named_funcs.append((name, logged_func))
     # TODO: In the following, we would lose any other attributes we might have in the
     #  line instance. We'd like to clone it (with transformed funcs) instead.
     return type(line)(*named_funcs)
