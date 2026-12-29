@@ -273,11 +273,18 @@ def test_a_step_without_a_name_is_logged_under_the_name_of_the_step(line_type, s
     assert logs == [f"{first}(10, )", "str(11, )", "last('11', )"]
 
 
-def test_a_line_that_is_logged_twice_keeps_the_names_of_its_steps():
+@pytest.mark.parametrize("args", [(), (lambda func, args, kwargs: "add_to(1, )",)])
+def test_a_line_that_is_logged_twice_keeps_the_names_of_its_steps(args):
     logs = []
-    once = log_calls(Line(("add_to", AddTo(1))), logs.append)
+    once = log_calls(Line(("add_to", AddTo(1))), logs.append, *args)
     assert log_calls(once, logs.append)(1) == 2
     assert logs == ["add_to(1, )"] * 2
+
+
+def test_a_step_with_a_name_is_logged_under_the_name_of_its_function():
+    logs = []
+    log_calls(Line(("first", add), lambda x: x), logs.append)(1, b=2)
+    assert logs == ["add(1, b=2)", "<lambda>(3, )"]
 
 
 def test_what_to_log_is_given_the_function_of_the_step_itself():

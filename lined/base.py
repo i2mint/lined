@@ -705,9 +705,13 @@ def log_calls(line: Line, logger: Callable = print, what_to_log=_call_signature)
     named_funcs = []
     for name, _fnode in line.named_funcs.items():
         func = _fnode.func
-        if what_to_log is _call_signature and not hasattr(func, "__name__"):
+        has_name = hasattr(func, "__name__")
+        if not has_name and what_to_log is _call_signature:
             func = _with_name(func, name)  # _call_signature reads the __name__
-        named_funcs.append((name, call_logger(func)))
+        logged_func = call_logger(func)
+        if not has_name:
+            logged_func.__name__ = name
+        named_funcs.append((name, logged_func))
     # TODO: In the following, we would lose any other attributes we might have in the
     #  line instance. We'd like to clone it (with transformed funcs) instead.
     return type(line)(*named_funcs)
