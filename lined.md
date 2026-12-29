@@ -1,4 +1,4 @@
-> built 2026-12-24 03:41 UTC from ae23aaa (master) · lined 0.1.24. Details: build_info.json
+> built 2026-12-29 19:23 UTC from 30cbd9b (master) · lined 0.1.25. Details: build_info.json
 
 # index.html.md
 
@@ -551,6 +551,15 @@ log2(8, )
 str(3.0, )
 >>> t
 '3.0'
+```
+
+A step whose function has no `__name__` is logged under the name of the step.
+
+```pycon
+>>> from functools import partial
+>>> t = log_calls(Line(str, ("from_binary", partial(int, base=2))))(101)
+str(101, )
+from_binary('101', )
 ```
 
 We’re using the `(logger=print, what_to_log=_call_signature)` default here,
@@ -1750,16 +1759,18 @@ return annotations, both only if possible
 
 # About this build
 
-This documentation was built on **2026-12-24 03:41 UTC** from commit ae23aaa on branch master, for **lined 0.1.24** (from pyproject.toml).
+This documentation was built on **2026-12-29 19:23 UTC** from commit 30cbd9b on branch master, for **lined 0.1.25** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.25) is behind the latest release on PyPI (0.1.26): `pip install lined` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | ae23aaac35cdbe6fbcb8577232c786e94e640f17 |
+| Commit              | 30cbd9b9cea43910c8616749c0332afa82f6f199 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1770,15 +1781,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/lined                                                                  |
-| Run          | 51502346035                                                                   |
+| Run          | 52595599653                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | ae23aaac35cdbe6fbcb8577232c786e94e640f17 (in the history of the built commit) |
+| Event commit | 30cbd9b9cea43910c8616749c0332afa82f6f199 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -1797,14 +1808,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.1.24, the same as the documented version.
+Latest release: 0.1.26, newer than the documented version (0.1.25).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/lined && cd lined
-git checkout ae23aaac35cdbe6fbcb8577232c786e94e640f17
-pip install "epythet==0.2.32"
+git checkout 30cbd9b9cea43910c8616749c0332afa82f6f199
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

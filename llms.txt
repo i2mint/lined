@@ -12,7 +12,7 @@
 - [lined.simple](_autosummary/lined.simple.html.md): Simple lightweight utils
 - [lined.tools](_autosummary/lined.tools.html.md): All kinds of useful tools to use in pipelines.
 - [lined.util](_autosummary/lined.util.html.md): Util functions
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 03:41 UTC from commit ae23aaa on branch master, for lined...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-29 19:23 UTC from commit 30cbd9b on branch master, for lined...
 
 ## Optional
 

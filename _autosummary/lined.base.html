@@ -435,6 +435,13 @@ By default it will produce a string representation of the call.</p></li>
 </span><span data-line="9"><span class="go">'3.0'</span>
 </span></pre></div>
 </div>
+<p>A step whose function has no <code class="docutils literal notranslate"><span class="pre">__name__</span></code> is logged under the name of the step.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">log_calls</span><span class="p">(</span><span class="n">Line</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="p">(</span><span class="s2">"from_binary"</span><span class="p">,</span> <span class="n">partial</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">2</span><span class="p">))))(</span><span class="mi">101</span><span class="p">)</span>
+</span><span data-line="3"><span class="go">str(101, )</span>
+</span><span data-line="4"><span class="go">from_binary('101', )</span>
+</span></pre></div>
+</div>
 <p>We’re using the <code class="docutils literal notranslate"><span class="pre">(logger=print,</span> <span class="pre">what_to_log=_call_signature)</span></code> default here,
 but other pair can be useful in some situations.</p>
 <p>For example, some of these calls may involve objects whose string representation
@@ -511,7 +518,7 @@ the duplicate names</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=ebdbb45b"></script>
+      <script src="../_static/documentation_options.js?v=4fa33042"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

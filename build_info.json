@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T03:41:28Z",
+  "built_at": "2026-12-29T19:23:58Z",
   "package": {
     "name": "lined",
-    "version": "0.1.24",
+    "version": "0.1.25",
     "display_name": "lined",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "ae23aaac35cdbe6fbcb8577232c786e94e640f17",
-    "short_commit": "ae23aaa",
+    "commit": "30cbd9b9cea43910c8616749c0332afa82f6f199",
+    "short_commit": "30cbd9b",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/lined",
-    "commit_url": "https://github.com/i2mint/lined/commit/ae23aaac35cdbe6fbcb8577232c786e94e640f17",
+    "commit_url": "https://github.com/i2mint/lined/commit/30cbd9b9cea43910c8616749c0332afa82f6f199",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/lined",
-    "sha": "ae23aaac35cdbe6fbcb8577232c786e94e640f17",
+    "sha": "30cbd9b9cea43910c8616749c0332afa82f6f199",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51502346035",
-    "run_url": "https://github.com/i2mint/lined/actions/runs/51502346035",
+    "run_id": "52595599653",
+    "run_url": "https://github.com/i2mint/lined/actions/runs/52595599653",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.24",
-    "relation": "same",
+    "latest": "0.1.26",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/lined && cd lined\ngit checkout ae23aaac35cdbe6fbcb8577232c786e94e640f17\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/lined && cd lined\ngit checkout 30cbd9b9cea43910c8616749c0332afa82f6f199\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.1.25) is behind the latest release on PyPI (0.1.26): `pip install lined` gives newer code than these docs describe."
+    ]
   }
 }

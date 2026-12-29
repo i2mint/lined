@@ -258,6 +258,15 @@ str(3.0, )
 '3.0'
 ```
 
+A step whose function has no `__name__` is logged under the name of the step.
+
+```pycon
+>>> from functools import partial
+>>> t = log_calls(Line(str, ("from_binary", partial(int, base=2))))(101)
+str(101, )
+from_binary('101', )
+```
+
 We’re using the `(logger=print, what_to_log=_call_signature)` default here,
 but other pair can be useful in some situations.
 
